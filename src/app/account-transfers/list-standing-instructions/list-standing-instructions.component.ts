@@ -29,6 +29,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
 /** Custom Services */
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { AccountTransfersService } from '../account-transfers.service';
 
 /** Dialog Components */
@@ -91,6 +92,7 @@ export class ListStandingInstructionsComponent {
   private accountTransfersService = inject(AccountTransfersService);
   private settingsService = inject(SettingsService);
   private dialog = inject(MatDialog);
+  private pendingApproval = inject(PendingApprovalService);
   private destroyRef = inject(DestroyRef);
   private changeDetectorRef = inject(ChangeDetectorRef);
 
@@ -249,9 +251,13 @@ export class ListStandingInstructionsComponent {
     });
     deleteStandingInstructionDialogRef.afterClosed().subscribe((response: any) => {
       if (response?.delete) {
-        this.accountTransfersService
-          .deleteStandingInstrucions(instructionId)
-          .subscribe(() => this.getStandingInstructions());
+        this.accountTransfersService.deleteStandingInstrucions(instructionId).subscribe((result) => {
+          // A held delete leaves the instruction in place, so there is nothing to reload.
+          if (this.pendingApproval.handle(result)) {
+            return;
+          }
+          this.getStandingInstructions();
+        });
       }
     });
   }

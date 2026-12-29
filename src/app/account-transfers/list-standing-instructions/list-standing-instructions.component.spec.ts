@@ -15,6 +15,9 @@ import { AuthenticationService } from 'app/core/authentication/authentication.se
 import { SettingsService } from 'app/settings/settings.service';
 import { AccountTransfersService } from '../account-transfers.service';
 import { ListStandingInstructionsComponent, StandingInstructionSearch } from './list-standing-instructions.component';
+import { ChangeDetectorRef } from '@angular/core';
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
+import { MatDialog } from '@angular/material/dialog';
 
 describe('ListStandingInstructionsComponent', () => {
   const fromClient = { id: 2, displayName: 'Asha Rao' };
@@ -149,5 +152,57 @@ describe('ListStandingInstructionsComponent', () => {
     expect(requests.at(-1).offset).toBe(10);
     expect(fixture.componentInstance.paginator.pageIndex).toBe(0);
     expect(table.textContent).toContain('source-1 ');
+  });
+});
+
+describe('ListStandingInstructionsComponent with maker-checker', () => {
+  const held = { commandId: 9, rollbackTransaction: true };
+
+  /**
+   * Deletes an instruction with a dialog that is confirmed at once.
+   * @param response What Fineract answers to the delete.
+   */
+  function deleteInstruction(response: any) {
+    const handle = jest.fn((body: any) => body.rollbackTransaction === true);
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            data: of({ standingIntructionsTemplate: {} }),
+            snapshot: { queryParams: {} },
+            parent: { parent: { snapshot: { params: { clientId: '35' } } } }
+          }
+        },
+        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of({ delete: true }) }) } },
+        { provide: ChangeDetectorRef, useValue: { markForCheck: jest.fn() } },
+        {
+          provide: AccountTransfersService,
+          useValue: {
+            deleteStandingInstrucions: () => of(response),
+            getStandingInstructions: () => of({ pageItems: [] })
+          }
+        },
+        { provide: SettingsService, useValue: { language: { code: 'en' }, dateFormat: 'dd MMMM yyyy' } },
+        { provide: PendingApprovalService, useValue: { handle } }
+      ]
+    });
+    const component = TestBed.runInInjectionContext(() => new ListStandingInstructionsComponent());
+    const reload = jest.spyOn(component, 'getStandingInstructions').mockImplementation(() => {});
+    component.deleteStandingInstruction(7);
+    return { handle, reload };
+  }
+
+  it('says that the delete waits for approval and does not reload the list', () => {
+    const { handle, reload } = deleteInstruction(held);
+
+    expect(handle).toHaveBeenCalledWith(held);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('reloads the list after the delete went through', () => {
+    const { reload } = deleteInstruction({ resourceId: 7 });
+
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

@@ -26,6 +26,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 
 /** Custom Services */
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { LoansService } from 'app/loans/loans.service';
 import { AccountTransfersService } from 'app/account-transfers/account-transfers.service';
 import { SettingsService } from 'app/settings/settings.service';
@@ -65,6 +66,7 @@ export class StandingInstructionsTabComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private loansService = inject(LoansService);
   private dialog = inject(MatDialog);
+  private pendingApproval = inject(PendingApprovalService);
   private accountTransfersService = inject(AccountTransfersService);
   private settingsService = inject(SettingsService);
 
@@ -127,9 +129,13 @@ export class StandingInstructionsTabComponent implements OnInit {
     });
     deleteStandingInstructionDialogRef.afterClosed().subscribe((response: any) => {
       if (response?.delete) {
-        this.accountTransfersService
-          .deleteStandingInstrucions(instructionId)
-          .subscribe(() => this.getStandingInstructions());
+        this.accountTransfersService.deleteStandingInstrucions(instructionId).subscribe((result) => {
+          // A held delete leaves the instruction in place, so there is nothing to reload.
+          if (this.pendingApproval.handle(result)) {
+            return;
+          }
+          this.getStandingInstructions();
+        });
       }
     });
   }
