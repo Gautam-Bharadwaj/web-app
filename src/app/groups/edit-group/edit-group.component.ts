@@ -19,6 +19,7 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 
 /** Custom Services */
 import { GroupsService } from '../groups.service';
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { SettingsService } from 'app/settings/settings.service';
 import { Dates } from 'app/core/utils/dates';
 import { STANDALONE_SHARED_IMPORTS } from 'app/standalone-shared.module';
@@ -39,6 +40,7 @@ export class EditGroupComponent implements OnInit {
   private formBuilder = inject(UntypedFormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private pendingApproval = inject(PendingApprovalService);
   private groupService = inject(GroupsService);
   private dateUtils = inject(Dates);
   private settingsService = inject(SettingsService);
@@ -147,6 +149,7 @@ export class EditGroupComponent implements OnInit {
       locale
     };
     this.groupService.updateGroup(data, this.groupData.id).subscribe((response: any) => {
+      this.pendingApproval.handle(response);
       this.router.navigate(['../'], { relativeTo: this.route });
     });
   }

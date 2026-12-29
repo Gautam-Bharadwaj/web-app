@@ -7,13 +7,14 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
 import { CreateCenterComponent } from './create-center.component';
 import { CentersService } from '../centers.service';
 import { GroupsService } from 'app/groups/groups.service';
 import { SettingsService } from 'app/settings/settings.service';
 import { AuthenticationService } from 'app/core/authentication/authentication.service';
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { Dates } from 'app/core/utils/dates';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -104,5 +105,17 @@ describe('CreateCenterComponent', () => {
 
     expect(component.staffData).toEqual([]);
     expect(component.groupsData).toEqual([]);
+  });
+
+  it('should say so when the new center waits for approval', () => {
+    const held = { commandId: 9, rollbackTransaction: true };
+    centersService.createCenter.mockReturnValueOnce(of(held));
+    const handle = jest.spyOn(TestBed.inject(PendingApprovalService), 'handle').mockReturnValue(true);
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    component.submit();
+
+    expect(handle).toHaveBeenCalledWith(held);
+    expect(navigate).toHaveBeenCalledWith(['../centers']);
   });
 });

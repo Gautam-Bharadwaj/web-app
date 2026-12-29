@@ -21,6 +21,7 @@ import { Subscription } from 'rxjs';
 /** Custom Services */
 import { GroupsService } from 'app/groups/groups.service';
 import { CentersService } from '../centers.service';
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { SettingsService } from 'app/settings/settings.service';
 import { Dates } from 'app/core/utils/dates';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -52,6 +53,7 @@ export class CreateCenterComponent implements OnInit {
   private formBuilder = inject(UntypedFormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private pendingApproval = inject(PendingApprovalService);
   private centerService = inject(CentersService);
   private settingsService = inject(SettingsService);
   private groupService = inject(GroupsService);
@@ -213,6 +215,7 @@ export class CreateCenterComponent implements OnInit {
     data.groupMembers = [];
     this.groupMembers.forEach((group: any) => data.groupMembers.push(group.id));
     this.centerService.createCenter(data).subscribe((response: any) => {
+      this.pendingApproval.handle(response);
       this.router.navigate(['../centers']);
     });
   }

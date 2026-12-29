@@ -19,6 +19,7 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 
 /** Custom Services */
 import { CentersService } from '../centers.service';
+import { PendingApprovalService } from 'app/core/maker-checker/pending-approval.service';
 import { SettingsService } from 'app/settings/settings.service';
 import { Dates } from 'app/core/utils/dates';
 import { STANDALONE_SHARED_IMPORTS } from 'app/standalone-shared.module';
@@ -39,6 +40,7 @@ export class EditCenterComponent implements OnInit {
   private formBuilder = inject(UntypedFormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private pendingApproval = inject(PendingApprovalService);
   private centersService = inject(CentersService);
   private settingsService = inject(SettingsService);
   private dateUtils = inject(Dates);
@@ -124,7 +126,8 @@ export class EditCenterComponent implements OnInit {
       dateFormat,
       locale
     };
-    this.centersService.executeEditCenter(this.centerData.id, data).subscribe(() => {
+    this.centersService.executeEditCenter(this.centerData.id, data).subscribe((response: any) => {
+      this.pendingApproval.handle(response);
       this.router.navigate(['../general'], { relativeTo: this.route });
     });
   }
